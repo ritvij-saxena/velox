@@ -185,7 +185,8 @@ enabled by hash probe). If false, only the last prober is allowed to output buil
 <tr class="row-odd"><td><p>max_local_exchange_buffer_size</p></td>
 <td><p>integer</p></td>
 <td><p>32MB</p></td>
-<td><p>Used for backpressure to block local exchange producers when the local exchange buffer reaches or exceeds this size.</p></td>
+<td><p>Used for backpressure to block local exchange producers when the local exchange buffer reaches or exceeds this size.
+Must be at least 1.</p></td>
 </tr>
 <tr class="row-even"><td><p>max_local_exchange_partition_count</p></td>
 <td><p>integer</p></td>
@@ -200,7 +201,7 @@ pipeline drivers configured for the task. Must be at least 1.</p></td>
 <td><p>32MB</p></td>
 <td><p>Size of buffer in the exchange client that holds data fetched from other nodes before it is processed.
 A larger buffer can increase network throughput for larger clusters and thus decrease query processing time
-at the expense of reducing the amount of memory available for other usage.</p></td>
+at the expense of reducing the amount of memory available for other usage. Must be at least 1.</p></td>
 </tr>
 <tr class="row-even"><td><p>min_exchange_output_batch_bytes</p></td>
 <td><p>integer</p></td>
@@ -258,7 +259,8 @@ The Drivers are resumed when the buffered size goes below OutputBufferManager::k
 <td><p>32MB</p></td>
 <td><p>The maximum size in bytes for the task’s buffered output.
 The producer Drivers are blocked when the buffered size exceeds this.
-The Drivers are resumed when the buffered size goes below OutputBufferManager::kContinuePct (90)% of this.</p></td>
+The Drivers are resumed when the buffered size goes below OutputBufferManager::kContinuePct (90)% of this.
+Must be at least 1.</p></td>
 </tr>
 <tr class="row-even"><td><p>min_table_rows_for_parallel_join_build</p></td>
 <td><p>integer</p></td>
@@ -811,23 +813,18 @@ avoid using too much memory and causing OOM. Note that this is only applicable f
 <td><p>Enable the prefix sort or fallback to timsort in spill. The prefix sort is faster than std::sort but requires the
 memory to build normalized prefix keys, which might have potential risk of running out of server memory.</p></td>
 </tr>
-<tr class="row-odd"><td><p>spill_parallel_merge_enabled</p></td>
-<td><p>bool</p></td>
-<td><p>true</p></td>
-<td><p>Enable parallel single-copy gatherCopy batches during SortBuffer spill merge when a spill executor is configured.</p></td>
-</tr>
-<tr class="row-even"><td><p>spiller_start_partition_bit</p></td>
+<tr class="row-odd"><td><p>spiller_start_partition_bit</p></td>
 <td><p>integer</p></td>
 <td><p>29</p></td>
 <td><p>The start partition bit which is used with <cite>spiller_num_partition_bits</cite> together to calculate the spilling partition number.</p></td>
 </tr>
-<tr class="row-odd"><td><p>spiller_num_partition_bits</p></td>
+<tr class="row-even"><td><p>spiller_num_partition_bits</p></td>
 <td><p>integer</p></td>
 <td><p>3</p></td>
 <td><p>The number of bits (N) used to calculate the spilling partition number for hash join and RowNumber: 2 ^ N. At the moment the maximum
 value is 3, meaning we only support up to 8-way spill partitioning.</p></td>
 </tr>
-<tr class="row-even"><td><p>testing.spill_pct</p></td>
+<tr class="row-odd"><td><p>testing.spill_pct</p></td>
 <td><p>integer</p></td>
 <td><p>0</p></td>
 <td><p>Percentage of aggregation or join input batches that will be forced to spill for testing. 0 means no extra spilling.</p></td>
