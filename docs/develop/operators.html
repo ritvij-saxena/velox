@@ -62,8 +62,172 @@ of plan nodes can be located at the leaves of the plan tree. These are:</p>
 <li><p>ExchangeNode</p></li>
 <li><p>MergeExchangeNode</p></li>
 <li><p>ArrowStreamNode</p></li>
+<li><p>FixedPointNode</p></li>
+<li><p>StateSourceNode, inside the plans of a FixedPointNode</p></li>
 </ul>
-<p>Here is a list of supported plan nodes and corresponding operators.</p>
+<p>Here is a list of supported plan nodes, the operators they become, and their kind.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Plan Node</p></th>
+<th class="head"><p>Operator(s)</p></th>
+<th class="head"><p>Kind</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>AggregationNode</p></td>
+<td><p>HashAggregation or StreamingAggregation</p></td>
+<td><p>Aggregation</p></td>
+</tr>
+<tr class="row-odd"><td><p>ArrowStreamNode</p></td>
+<td><p>ArrowStream</p></td>
+<td><p>Leaf</p></td>
+</tr>
+<tr class="row-even"><td><p>AssignUniqueIdNode</p></td>
+<td><p>AssignUniqueId</p></td>
+<td><p>Projection</p></td>
+</tr>
+<tr class="row-odd"><td><p>EnforceDistinctNode</p></td>
+<td><p>EnforceDistinct or StreamingEnforceDistinct</p></td>
+<td><p>Check</p></td>
+</tr>
+<tr class="row-even"><td><p>EnforceSingleRowNode</p></td>
+<td><p>EnforceSingleRow</p></td>
+<td><p>Check</p></td>
+</tr>
+<tr class="row-odd"><td><p>ExchangeNode</p></td>
+<td><p>Exchange</p></td>
+<td><p>Shuffle</p></td>
+</tr>
+<tr class="row-even"><td><p>ExpandNode</p></td>
+<td><p>Expand</p></td>
+<td><p>Projection</p></td>
+</tr>
+<tr class="row-odd"><td><p>FilterNode</p></td>
+<td><p>FilterProject</p></td>
+<td><p>Projection</p></td>
+</tr>
+<tr class="row-even"><td><p>FixedPointNode</p></td>
+<td><p>StateSource</p></td>
+<td><p>Loop</p></td>
+</tr>
+<tr class="row-odd"><td><p>GroupIdNode</p></td>
+<td><p>GroupId</p></td>
+<td><p>Aggregation</p></td>
+</tr>
+<tr class="row-even"><td><p>HashJoinNode</p></td>
+<td><p>HashProbe and HashBuild</p></td>
+<td><p>Join</p></td>
+</tr>
+<tr class="row-odd"><td><p>LimitNode</p></td>
+<td><p>Limit</p></td>
+<td><p>Sort / Limit</p></td>
+</tr>
+<tr class="row-even"><td><p>LocalMergeNode</p></td>
+<td><p>LocalMerge</p></td>
+<td><p>Local exchange</p></td>
+</tr>
+<tr class="row-odd"><td><p>LocalPartitionNode</p></td>
+<td><p>LocalPartition and LocalExchange</p></td>
+<td><p>Local exchange</p></td>
+</tr>
+<tr class="row-even"><td><p>MarkDistinctNode</p></td>
+<td><p>MarkDistinct</p></td>
+<td><p>Aggregation</p></td>
+</tr>
+<tr class="row-odd"><td><p>MarkSortedNode</p></td>
+<td><p>MarkSorted</p></td>
+<td><p>Check</p></td>
+</tr>
+<tr class="row-even"><td><p>MergeExchangeNode</p></td>
+<td><p>MergeExchange</p></td>
+<td><p>Shuffle</p></td>
+</tr>
+<tr class="row-odd"><td><p>MergeJoinNode</p></td>
+<td><p>MergeJoin</p></td>
+<td><p>Join</p></td>
+</tr>
+<tr class="row-even"><td><p>MixedUnionNode</p></td>
+<td><p>MixedUnion</p></td>
+<td><p>Local exchange</p></td>
+</tr>
+<tr class="row-odd"><td><p>NestedLoopJoinNode</p></td>
+<td><p>NestedLoopJoinProbe and NestedLoopJoinBuild</p></td>
+<td><p>Join</p></td>
+</tr>
+<tr class="row-even"><td><p>ObserveNode</p></td>
+<td><p>Observe</p></td>
+<td><p>Aggregation</p></td>
+</tr>
+<tr class="row-odd"><td><p>OrderByNode</p></td>
+<td><p>OrderBy</p></td>
+<td><p>Sort / Limit</p></td>
+</tr>
+<tr class="row-even"><td><p>PartitionedOutputNode</p></td>
+<td><p>PartitionedOutput</p></td>
+<td><p>Shuffle</p></td>
+</tr>
+<tr class="row-odd"><td><p>ProjectNode</p></td>
+<td><p>FilterProject</p></td>
+<td><p>Projection</p></td>
+</tr>
+<tr class="row-even"><td><p>PythonCallNode</p></td>
+<td><p>PythonCall</p></td>
+<td><p>Projection</p></td>
+</tr>
+<tr class="row-odd"><td><p>RowNumberNode</p></td>
+<td><p>RowNumber</p></td>
+<td><p>Window</p></td>
+</tr>
+<tr class="row-even"><td><p>RPCNode</p></td>
+<td><p>RPC</p></td>
+<td><p>Projection</p></td>
+</tr>
+<tr class="row-odd"><td><p>StateHashJoinNode</p></td>
+<td><p>StateHashJoin</p></td>
+<td><p>Loop</p></td>
+</tr>
+<tr class="row-even"><td><p>StateSourceNode</p></td>
+<td><p>StateSource</p></td>
+<td><p>Loop</p></td>
+</tr>
+<tr class="row-odd"><td><p>TableScanNode</p></td>
+<td><p>TableScan</p></td>
+<td><p>Leaf</p></td>
+</tr>
+<tr class="row-even"><td><p>TableWriteMergeNode</p></td>
+<td><p>TableWriteMerge</p></td>
+<td><p>Write</p></td>
+</tr>
+<tr class="row-odd"><td><p>TableWriteNode</p></td>
+<td><p>TableWrite</p></td>
+<td><p>Write</p></td>
+</tr>
+<tr class="row-even"><td><p>TopNNode</p></td>
+<td><p>TopN</p></td>
+<td><p>Sort / Limit</p></td>
+</tr>
+<tr class="row-odd"><td><p>TopNRowNumberNode</p></td>
+<td><p>TopNRowNumber</p></td>
+<td><p>Window</p></td>
+</tr>
+<tr class="row-even"><td><p>UnnestNode</p></td>
+<td><p>Unnest</p></td>
+<td><p>Projection</p></td>
+</tr>
+<tr class="row-odd"><td><p>ValuesNode</p></td>
+<td><p>Values</p></td>
+<td><p>Leaf</p></td>
+</tr>
+<tr class="row-even"><td><p>VectorSearchJoinNode</p></td>
+<td><p>VectorSearchJoinProbe and VectorSearchJoinBuild</p></td>
+<td><p>Join</p></td>
+</tr>
+<tr class="row-odd"><td><p>WindowNode</p></td>
+<td><p>Window</p></td>
+<td><p>Window</p></td>
+</tr>
+</tbody>
+</table>
 <section id="plan-nodes">
 <h2>Plan Nodes<a class="headerlink" href="#plan-nodes" title="Link to this heading">¶</a></h2>
 <section id="tablescannode">
@@ -1340,6 +1504,126 @@ source, a default batch size is used.</p></td>
 </tbody>
 </table>
 </section>
+<section id="fixedpointnode">
+<h3>FixedPointNode<a class="headerlink" href="#fixedpointnode" title="Link to this heading">¶</a></h3>
+<p>The fixed point runs a set of plans repeatedly over state that persists across
+iterations, until a convergence test stops it or an iteration limit is reached.
+One node expresses:</p>
+<ul class="simple">
+<li><p>recursive CTEs;</p></li>
+<li><p>variable-length graph paths and shortest paths;</p></li>
+<li><p>connected components;</p></li>
+<li><p>iterative algorithms such as PageRank and KMeans.</p></li>
+</ul>
+<p>The node holds:</p>
+<ul class="simple">
+<li><p>State declarations. Each names an entry of state that lives for the whole
+loop, with an optional plan that produces its initial value once, before the
+first iteration. A vector entry holds row batches, read with a
+StateSourceNode; it either replaces its contents on each write or appends to
+them. A hash table entry is built once and probed with a StateHashJoinNode.</p></li>
+<li><p>A body: plans that run as concurrent sub-tasks in each iteration, connected
+by shuffles when the fixed point runs on several workers. The rows the root
+plan produces are written to the output state entry.</p></li>
+<li><p>A convergence configuration: an optional plan, run after each iteration,
+whose single BOOLEAN output stops the loop when true, and an iteration limit
+that always applies.</p></li>
+</ul>
+<p>The output state entry is the loop variable. Every other entry is read-only
+after its initial value. When the loop ends, the node emits the final contents
+of the output entry.</p>
+<p>The node is a leaf of its plan tree. The task that runs it also runs the loop:
+it creates the sub-tasks for each iteration and waits for them. The node’s
+StateSource operator waits for the loop to finish, then emits the output entry.</p>
+<table class="docutils align-left">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Property</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>stateDeclarations</p></td>
+<td><p>Named state entries that persist across iterations, each a vector or a hash table, with an optional plan that produces its initial value.</p></td>
+</tr>
+<tr class="row-odd"><td><p>body</p></td>
+<td><p>Plans that run in each iteration. The rows of the root plan are written to the output state entry.</p></td>
+</tr>
+<tr class="row-even"><td><p>convergenceConfig</p></td>
+<td><p>Convergence plan, maximum number of iterations, and whether reaching the maximum fails the query or returns the current result. Optionally, the loop can stop on the first iteration that writes no rows.</p></td>
+</tr>
+<tr class="row-odd"><td><p>outputStateEntry</p></td>
+<td><p>Name of the vector state entry the body writes and the node emits.</p></td>
+</tr>
+<tr class="row-even"><td><p>outputOnWorkerZero</p></td>
+<td><p>When true, only worker 0 emits the output entry. For an entry every worker holds in full.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="statesourcenode">
+<h3>StateSourceNode<a class="headerlink" href="#statesourcenode" title="Link to this heading">¶</a></h3>
+<p>Reads a vector state entry of the enclosing FixedPointNode as row batches. It is
+a leaf node, used as the first node of a plan inside a fixed point. A read can
+output any of the entry’s columns, in any order, under names of its own.</p>
+<table class="docutils align-left">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Property</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>stateName</p></td>
+<td><p>Name of the vector state entry to read.</p></td>
+</tr>
+<tr class="row-odd"><td><p>stateColumns</p></td>
+<td><p>For each output column, the name of the entry column it reads.</p></td>
+</tr>
+<tr class="row-even"><td><p>delta</p></td>
+<td><p>For an entry that appends: when true, reads the rows written in the latest iteration (the frontier); when false, reads everything written so far. For an entry that replaces its contents, both read the same rows.</p></td>
+</tr>
+<tr class="row-odd"><td><p>outputType</p></td>
+<td><p>Output columns, one per entry of stateColumns.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="statehashjoinnode">
+<h3>StateHashJoinNode<a class="headerlink" href="#statehashjoinnode" title="Link to this heading">¶</a></h3>
+<p>Joins its input against a hash table state entry of the enclosing FixedPointNode.
+The table is built once and reused in every iteration. Only inner join is
+supported: input rows with no match are dropped, which is what lets a frontier
+become empty and end a recursive loop.</p>
+<table class="docutils align-left">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Property</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>stateName</p></td>
+<td><p>Name of the hash table state entry to probe.</p></td>
+</tr>
+<tr class="row-odd"><td><p>probeKeys</p></td>
+<td><p>Input columns matched, in order, against the table’s key columns.</p></td>
+</tr>
+<tr class="row-even"><td><p>outputType</p></td>
+<td><p>Any of the input columns and the table’s payload columns, by name, in any order.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
 </section>
 <section id="examples">
 <h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">¶</a></h2>
@@ -1592,6 +1876,9 @@ times.</p>
 <li><a class="reference internal" href="#marksortednode">MarkSortedNode</a></li>
 <li><a class="reference internal" href="#observenode">ObserveNode</a></li>
 <li><a class="reference internal" href="#mixedunionnode">MixedUnionNode</a></li>
+<li><a class="reference internal" href="#fixedpointnode">FixedPointNode</a></li>
+<li><a class="reference internal" href="#statesourcenode">StateSourceNode</a></li>
+<li><a class="reference internal" href="#statehashjoinnode">StateHashJoinNode</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#examples">Examples</a><ul>
