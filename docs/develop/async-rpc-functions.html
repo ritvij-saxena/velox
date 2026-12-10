@@ -74,7 +74,8 @@ time <code class="docutils literal notranslate"><span class="pre">RPCPlanNodeTra
 your registered <code class="docutils literal notranslate"><span class="pre">AsyncRPCFunction</span></code> by name and drives it.</p>
 <p>The dividing line is deliberate: <strong>a decision belongs to the layer that holds the
 knowledge it needs.</strong> The operator knows how many rows are in flight and how the
-backend is responding, so it owns concurrency and timeouts. Only the function
+backend is responding, so it owns concurrency and timeout safety bounds. A
+function may enforce an earlier deadline for its batch work. Only the function
 knows which backend it resolved and what that backend’s API can do, so it owns
 the request format, the dispatch path, and any request-size limits. The operator
 never asks which backend is behind a function.</p>
@@ -101,14 +102,14 @@ or <code class="docutils literal notranslate"><span class="pre">RpcError</span><
 <td><p><code class="docutils literal notranslate"><span class="pre">velox/expression/rpc/</span></code></p></td>
 <td><p>The client and the request format; which dispatch path serves the
 requested mode on the backend it resolved; per-request size bounds;
-request retries and retry backoff; interpreting responses into the
-result vector; result type; admission key; classifying a response as
-overloaded.</p></td>
+request retries and retry backoff; optional batch deadlines; interpreting
+responses into the result vector; result type; admission key;
+classifying a response as overloaded.</p></td>
 </tr>
 <tr class="row-even"><td><p>Execution (operator)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">velox/exec/rpc/</span></code></p></td>
 <td><p>Adaptive concurrency / flow control (AIMD — additive-increase /
-multiplicative-decrease); per-backend admission; per-unit timeout; row-id
+multiplicative-decrease); per-backend admission; timeout safety bounds; row-id
 assignment; passthrough of the non-RPC columns.</p></td>
 </tr>
 </tbody>
@@ -169,21 +170,38 @@ select a process-wide admission bucket. Empty keys share the default
 <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> bucket. Override this method when requests share a
 backend-specific capacity pool.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dispatchPerRow(rows,</span> <span class="pre">args)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">requestTimeout()</span></code></p></td>
+<td><p>Operator timeout for <code class="docutils literal notranslate"><span class="pre">PER_ROW</span></code> calls and ordinary <code class="docutils literal notranslate"><span class="pre">BATCH</span></code> flushes.
+A batch deadline owner receives a one-second watchdog grace period.
+The final timeout is capped at seven days before duration conversion.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ownsBatchTimeout()</span></code></p></td>
+<td><p>Optional, defaults to <code class="docutils literal notranslate"><span class="pre">false</span></code>. Return <code class="docutils literal notranslate"><span class="pre">true</span></code> only when every
+<code class="docutils literal notranslate"><span class="pre">flushBatch</span></code> future completes or fails by an owned deadline strictly
+shorter than <code class="docutils literal notranslate"><span class="pre">requestTimeout()</span></code>, and also completes or fails on
+<code class="docutils literal notranslate"><span class="pre">close()</span></code>. The operator retains its safety watchdog.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">close()</span></code></p></td>
+<td><p>Release undispatched state and stop local work. Repeated calls are safe.
+A batch deadline owner must settle every outstanding flush future.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dispatchPerRow(rows,</span> <span class="pre">args)</span></code></p></td>
 <td><p>Per-row dispatch. Send one RPC per active row and return one future per
 row, keyed by the original row index. Null-input rows should return an
 immediate <code class="docutils literal notranslate"><span class="pre">RPCResponse</span></code> carrying <code class="docutils literal notranslate"><span class="pre">RPCErrorKind::kNullInput</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">accumulateBatch(rows,</span> <span class="pre">args)</span></code> / <code class="docutils literal notranslate"><span class="pre">flushBatch(maxRows)</span></code> /
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">accumulateBatch(rows,</span> <span class="pre">args)</span></code> / <code class="docutils literal notranslate"><span class="pre">flushBatch(maxRows)</span></code> /
 <code class="docutils literal notranslate"><span class="pre">pendingBatchSize()</span></code></p></td>
 <td><p>Batch dispatch. <code class="docutils literal notranslate"><span class="pre">accumulateBatch</span></code> unpacks and stores rows across
 <code class="docutils literal notranslate"><span class="pre">addInput()</span></code> calls (returning the original row indices for all rows,
 null and non-null); <code class="docutils literal notranslate"><span class="pre">flushBatch</span></code> dispatches at most <code class="docutils literal notranslate"><span class="pre">maxRows</span></code> of the
 accumulated rows, oldest first, and stamps each response’s <code class="docutils literal notranslate"><span class="pre">rowId</span></code>
 with its index within the flushed batch; <code class="docutils literal notranslate"><span class="pre">pendingBatchSize</span></code> reports how
-many rows are waiting. Required only if the function batches.</p></td>
+many rows are waiting. A function that throws synchronously must first
+consume the selected rows. <code class="docutils literal notranslate"><span class="pre">RpcFatalBatchError</span></code> aborts the query even
+under a tolerant row-error policy. Required only if the function batches.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">maxRowsPerFlush(desired)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">maxRowsPerFlush(desired)</span></code></p></td>
 <td><p>Optional. Return fewer than <code class="docutils literal notranslate"><span class="pre">desired</span></code> when the backend caps a single
 request — by serialized bytes, tokens, or a protocol maximum. Which of
 those it is stays inside the function; the framework only ever counts
@@ -191,17 +209,17 @@ rows. Must return at least 1 so the drain always progresses; a row that
 alone exceeds the cap is failed in <code class="docutils literal notranslate"><span class="pre">flushBatch()</span></code>. The default accepts
 whatever is asked for.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">admissionUnitsForBatch(numRows)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">admissionUnitsForBatch(numRows)</span></code></p></td>
 <td><p>Number of shared backend-admission slots needed for a flush. Native and
 asynchronous batch APIs normally return <code class="docutils literal notranslate"><span class="pre">1</span></code>; a client-side fan-out
 returns <code class="docutils literal notranslate"><span class="pre">numRows</span></code>. The value is positive and nondecreasing, and one row
 requires exactly one unit.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">buildOutput(responses,</span> <span class="pre">pool)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">buildOutput(responses,</span> <span class="pre">pool)</span></code></p></td>
 <td><p>Convert the collected <code class="docutils literal notranslate"><span class="pre">RPCResponse</span></code> objects into the result column
 vector (of type <code class="docutils literal notranslate"><span class="pre">resultType()</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">evaluateCongestion(responses)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">evaluateCongestion(responses)</span></code></p></td>
 <td><p>Classify a completed unit — see
 <a class="reference internal" href="#rpcflowcontrol"><span class="std std-ref">Adaptive flow control</span></a>.</p></td>
 </tr>
@@ -501,8 +519,8 @@ cannot recover shared capacity.</p></li>
 <section id="retries-and-error-handling">
 <h2>Retries and error handling<a class="headerlink" href="#retries-and-error-handling" title="Link to this heading">¶</a></h2>
 <p>Retry policy belongs to the function or transport; implementations may apply
-bounded retry backoff. The <code class="docutils literal notranslate"><span class="pre">RPCOperator</span></code> independently enforces a per-unit
-timeout and runs the flow control above. Terminal rate-limit and timeout
+bounded retry backoff. The <code class="docutils literal notranslate"><span class="pre">RPCOperator</span></code> runs the flow control above.
+Terminal rate-limit and timeout
 failures may become <code class="docutils literal notranslate"><span class="pre">kOverloaded</span></code>; other backend and transport failures
 normally become <code class="docutils literal notranslate"><span class="pre">kNonOverloadError</span></code>. Framework failures are handled below. A
 canonical typed overload or a function-specific <code class="docutils literal notranslate"><span class="pre">kOverloaded</span></code> verdict causes
@@ -510,8 +528,32 @@ admission backoff. This keeps request-level reliability separate from
 cluster-level flow control. The overloaded attempts a transport reports are
 only counted, in the <code class="docutils literal notranslate"><span class="pre">rpcOverloadedAttempts</span></code> and <code class="docutils literal notranslate"><span class="pre">rpcSuccessesAfterOverload</span></code>
 runtime stats; they do not feed flow control.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PER_ROW</span></code> calls and ordinary <code class="docutils literal notranslate"><span class="pre">BATCH</span></code> flushes use the operator’s
+<code class="docutils literal notranslate"><span class="pre">requestTimeout()</span></code>. A function with <code class="docutils literal notranslate"><span class="pre">ownsBatchTimeout()</span></code> must enforce a
+strictly shorter deadline for every flush future and settle those futures on
+<code class="docutils literal notranslate"><span class="pre">close()</span></code>. The operator allows a one-second grace period before its safety
+watchdog fires. The final watchdog timeout is capped at seven days so conversion
+to the timekeeper’s finer duration stays in range. Watchdog expiry produces
+position-tagged <code class="docutils literal notranslate"><span class="pre">kTimeout</span></code> rows with <code class="docutils literal notranslate"><span class="pre">RPC</span> <span class="pre">batch</span> <span class="pre">owner</span> <span class="pre">watchdog</span> <span class="pre">expired</span></code>.
+These are local outcomes and leave shared backend capacity unchanged.
+Timeout
+ownership changes the timeout bound; the configured row-error policy still
+applies to ordinary failed rows.</p>
 <p>Classified row failures reach <code class="docutils literal notranslate"><span class="pre">buildOutput()</span></code>, where the function applies its
 configured policy by emitting null or error output, or by failing the query.</p>
+<p><code class="docutils literal notranslate"><span class="pre">RpcFatalBatchError</span></code> from a synchronous <code class="docutils literal notranslate"><span class="pre">flushBatch</span></code> exception or a failed
+flush future aborts the query even when row errors are tolerated. The function
+must consume the selected rows before throwing synchronously. The operator
+preserves the original RPC kind for per-kind counters. Framework-category
+kinds, <code class="docutils literal notranslate"><span class="pre">kUnset</span></code> and <code class="docutils literal notranslate"><span class="pre">kInternalError</span></code>, fail as internal errors; other fatal
+kinds fail as user errors. This fatal contract applies only to <code class="docutils literal notranslate"><span class="pre">BATCH</span></code> flushes;
+<code class="docutils literal notranslate"><span class="pre">PER_ROW</span></code> failures continue through the ordinary row-error policy.</p>
+<p>The two-argument <code class="docutils literal notranslate"><span class="pre">RpcFatalBatchError(kind,</span> <span class="pre">message)</span></code> constructor records a
+local failure, such as credential preparation or a local timeout. Pass an
+explicit third <code class="docutils literal notranslate"><span class="pre">backendOutcome</span></code> argument of <code class="docutils literal notranslate"><span class="pre">true</span></code> only when the failure
+represents an actual backend outcome. Shared admission backs off fatal overloads
+only for backend outcomes. Local fatal failures keep their classification for
+metrics and leave shared backend capacity unchanged.</p>
 <p>A framework failure is different: a wrong response count, a duplicate or
 out-of-range batch position, or a response carrying <code class="docutils literal notranslate"><span class="pre">kUnset</span></code> or
 <code class="docutils literal notranslate"><span class="pre">kInternalError</span></code> violates the framework contract and fails the query. The
